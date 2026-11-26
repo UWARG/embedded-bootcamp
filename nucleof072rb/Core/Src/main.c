@@ -19,6 +19,8 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "spi.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -34,6 +36,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define ADC_SPI_TRANSFER_SIZE 3U
+#define ADC_SPI_TIMEOUT_MS 100U
+#define ADC_MAX_CHANNEL 3U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -50,6 +55,8 @@
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
+
+HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue);
 
 /* USER CODE END PFP */
 
@@ -87,8 +94,12 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_SPI1_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-
+  if (HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1) != HAL_OK) {
+      Error_Handler();
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -98,6 +109,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  HAL_Delay(10);
   }
   /* USER CODE END 3 */
 }
@@ -143,6 +155,42 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+
+HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
+  if (channel > ADC_MAX_CHANNEL || adcValue == NULL) {
+    return HAL_ERROR;
+  }
+
+  uint8_t txData[ADC_SPI_TRANSFER_SIZE] = {
+    0x01U,
+    (uint8_t)((0x08U | channel) << 4),
+    0x00U
+  };
+  uint8_t rxData[ADC_SPI_TRANSFER_SIZE] = {0};
+
+  // Select ADC using active-low chip select
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
+
+  HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(
+    &hspi1,
+    txData,
+    rxData,
+    ADC_SPI_TRANSFER_SIZE,
+    ADC_SPI_TIMEOUT_MS
+  );
+
+  // Release ADC chip select
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
+
+  if (status == HAL_OK) {
+    *adcValue = (uint16_t)(
+      ((uint16_t)(rxData[1] & 0x03U) << 8) | rxData[2]
+    );
+  }
+
+  return status;
+}
 
 /* USER CODE END 4 */
 
