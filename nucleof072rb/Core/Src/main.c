@@ -180,6 +180,7 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
   };
 
   uint8_t rxData[sizeof(txData)] = {0};
+  const uint16_t ADC_SPI_TRANSFER_SIZE = (uint16_t)sizeof(txData);
 
   // Select ADC using active-low chip select
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
@@ -188,7 +189,7 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
     &hspi1,
     txData,
     rxData,
-    (uint16_t)sizeof(txData), //ADC_SPI_TRANSFER_SIZE,
+    ADC_SPI_TRANSFER_SIZE,
     ADC_SPI_TIMEOUT_MS);
 
   // Release ADC chip select
