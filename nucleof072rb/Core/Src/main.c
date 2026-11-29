@@ -36,13 +36,13 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define ADC_SPI_TRANSFER_SIZE 3U
-#define ADC_SPI_TIMEOUT_MS 100U
-#define ADC_MAX_CHANNEL 3U
-#define ADC_MAX_VALUE 1023U
-#define PWM_MIN_PULSE 3200U
-#define PWM_MAX_PULSE 6400U
-#define POT_ADC_CHANNEL 0U
+//static const uint16_t ADC_SPI_TRANSFER_SIZE = 3U; //wrong for C syntax
+static const uint16_t ADC_SPI_TIMEOUT_MS = 100U;
+static const uint16_t ADC_MAX_CHANNEL = 3U;
+static const uint16_t ADC_MAX_VALUE = 1023U;
+static const uint32_t PWM_MIN_PULSE = 3200U;
+static const uint32_t PWM_MAX_PULSE = 6400U;
+static const uint8_t POT_ADC_CHANNEL = 0U;
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -114,7 +114,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    uint16_t adcValue = 0U;
+    uint16_t adcValue = 0;
     if (readAdc(POT_ADC_CHANNEL, &adcValue) == HAL_OK) {
       uint32_t pulse = adcToPulse(adcValue);
       __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, pulse);
@@ -174,12 +174,15 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
     return HAL_ERROR;
   }
 
-  uint8_t txData[ADC_SPI_TRANSFER_SIZE] = {
+  //uint8_t txData[ADC_SPI_TRANSFER_SIZE] = {
+  uint8_t txData[] = {
     0x01U,
     (uint8_t)((0x08U | channel) << 4),
     0x00U
   };
-  uint8_t rxData[ADC_SPI_TRANSFER_SIZE] = {0};
+
+  //uint8_t rxData[ADC_SPI_TRANSFER_SIZE] = {0};
+  uint8_t rxData[sizeof(txData)] = {0};
 
   // Select ADC using active-low chip select
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
@@ -188,19 +191,23 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
     &hspi1,
     txData,
     rxData,
-    ADC_SPI_TRANSFER_SIZE,
-    ADC_SPI_TIMEOUT_MS
-  );
+	(uint16_t)sizeof(txData), //ADC_SPI_TRANSFER_SIZE,
+    ADC_SPI_TIMEOUT_MS);
 
   // Release ADC chip select
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
 
-  if (status == HAL_OK)
-  {
-    *adcValue = (uint16_t)(
-      ((uint16_t)(rxData[1] & 0x03U) << 8) | rxData[2]
-    );
+  if (status == HAL_OK) {
+    *adcValue = (uint16_t)(((uint16_t)(rxData[1] & 0x03U) << 8) | rxData[2]);
   }
+  else {
+	    uint8_t errorMsg[] = "SPI transaction failed\r\n";
+    HAL_UART_Transmit(
+      &huart2,
+      errorMsg,
+      (uint16_t)(sizeof(errorMsg) - 1U),
+      100U);
+   }
 
   return status;
 }
