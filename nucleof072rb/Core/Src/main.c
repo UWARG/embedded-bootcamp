@@ -39,6 +39,10 @@
 #define ADC_SPI_TRANSFER_SIZE 3U
 #define ADC_SPI_TIMEOUT_MS 100U
 #define ADC_MAX_CHANNEL 3U
+#define ADC_MAX_VALUE 1023U
+#define PWM_MIN_PULSE 3200U
+#define PWM_MAX_PULSE 6400U
+#define POT_ADC_CHANNEL 0U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -57,6 +61,7 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
 
 HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue);
+uint32_t adcToPulse(uint16_t adcValue);
 
 /* USER CODE END PFP */
 
@@ -98,7 +103,7 @@ int main(void)
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
   if (HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1) != HAL_OK) {
-      Error_Handler();
+     Error_Handler();
   }
   /* USER CODE END 2 */
 
@@ -109,7 +114,15 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  HAL_Delay(10);
+    uint16_t adcValue = 0U;
+    if (readAdc(POT_ADC_CHANNEL, &adcValue) == HAL_OK) {
+      uint32_t pulse = adcToPulse(adcValue);
+      __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, pulse);
+    } else {
+      __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, PWM_MIN_PULSE);
+    }
+
+	HAL_Delay(10);
   }
   /* USER CODE END 3 */
 }
@@ -191,6 +204,17 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
 
   return status;
 }
+
+uint32_t adcToPulse(uint16_t adcValue) {
+  if (adcValue > ADC_MAX_VALUE) {
+    adcValue = ADC_MAX_VALUE;
+  }
+
+  return PWM_MIN_PULSE +
+    ((uint32_t)adcValue * (PWM_MAX_PULSE - PWM_MIN_PULSE))
+    / ADC_MAX_VALUE;
+}
+
 
 /* USER CODE END 4 */
 
