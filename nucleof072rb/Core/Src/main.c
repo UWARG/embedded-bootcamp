@@ -36,7 +36,6 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-//static const uint16_t ADC_SPI_TRANSFER_SIZE = 3U; //wrong for C syntax
 static const uint16_t ADC_SPI_TIMEOUT_MS = 100U;
 static const uint16_t ADC_MAX_CHANNEL = 3U;
 static const uint16_t ADC_MAX_VALUE = 1023U;
@@ -174,15 +173,13 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
     return HAL_ERROR;
   }
 
-  //uint8_t txData[ADC_SPI_TRANSFER_SIZE] = {
-  uint8_t txData[] = {
+  uint8_t txData[] = {  //uint8_t txData[ADC_SPI_TRANSFER_SIZE] = {
     0x01U,
     (uint8_t)((0x08U | channel) << 4),
     0x00U
   };
 
-  //uint8_t rxData[ADC_SPI_TRANSFER_SIZE] = {0};
-  uint8_t rxData[sizeof(txData)] = {0};
+  uint8_t rxData[sizeof(txData)] = {0}; //uint8_t rxData[ADC_SPI_TRANSFER_SIZE] = {0};
 
   // Select ADC using active-low chip select
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
@@ -191,7 +188,7 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
     &hspi1,
     txData,
     rxData,
-	(uint16_t)sizeof(txData), //ADC_SPI_TRANSFER_SIZE,
+    (uint16_t)sizeof(txData), //ADC_SPI_TRANSFER_SIZE,
     ADC_SPI_TIMEOUT_MS);
 
   // Release ADC chip select
