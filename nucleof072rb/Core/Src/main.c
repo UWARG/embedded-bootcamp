@@ -173,13 +173,13 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
     return HAL_ERROR;
   }
 
-  uint8_t txData[] = {  //uint8_t txData[ADC_SPI_TRANSFER_SIZE] = {
+  uint8_t txData[] = {
     0x01U,
     (uint8_t)((0x08U | channel) << 4),
     0x00U
   };
 
-  uint8_t rxData[sizeof(txData)] = {0}; //uint8_t rxData[ADC_SPI_TRANSFER_SIZE] = {0};
+  uint8_t rxData[sizeof(txData)] = {0};
 
   // Select ADC using active-low chip select
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
@@ -198,7 +198,7 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
     *adcValue = (uint16_t)(((uint16_t)(rxData[1] & 0x03U) << 8) | rxData[2]);
   }
   else {
-	    uint8_t errorMsg[] = "SPI transaction failed\r\n";
+    uint8_t errorMsg[] = "SPI transaction failed\r\n";
     HAL_UART_Transmit(
       &huart2,
       errorMsg,
