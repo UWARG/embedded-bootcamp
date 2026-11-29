@@ -103,7 +103,7 @@ int main(void)
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
   if (HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1) != HAL_OK) {
-     Error_Handler();
+    Error_Handler();
   }
   /* USER CODE END 2 */
 
@@ -121,8 +121,7 @@ int main(void)
     } else {
       __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, PWM_MIN_PULSE);
     }
-
-	HAL_Delay(10);
+    HAL_Delay(10);
   }
   /* USER CODE END 3 */
 }
@@ -196,7 +195,8 @@ HAL_StatusTypeDef readAdc(uint8_t channel, uint16_t *adcValue) {
   // Release ADC chip select
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
 
-  if (status == HAL_OK) {
+  if (status == HAL_OK)
+  {
     *adcValue = (uint16_t)(
       ((uint16_t)(rxData[1] & 0x03U) << 8) | rxData[2]
     );
