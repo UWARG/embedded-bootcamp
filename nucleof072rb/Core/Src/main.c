@@ -19,6 +19,8 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "spi.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -55,7 +57,30 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+uint16_t MCP3004_Read(uint8_t channel)
+{
+    uint8_t txData[3] = {
+        0x01,
+        (uint8_t)(0x80U | ((channel & 0x03U) << 4)),
+        0x00
+    };
 
+    uint8_t rxData[3] = {0};
+
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
+
+    HAL_SPI_TransmitReceive(
+        &hspi1,
+        txData,
+        rxData,
+        3,
+        HAL_MAX_DELAY
+    );
+
+    HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
+
+    return (uint16_t)(((rxData[1] & 0x03U) << 8) | rxData[2]);
+}
 /* USER CODE END 0 */
 
 /**
@@ -87,8 +112,12 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_SPI1_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
 
+  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -98,6 +127,18 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  uint16_t adcValue = MCP3004_Read(0);
+
+	  uint32_t pulseWidth =
+	      1000U + ((uint32_t)adcValue * 1000U / 1023U);
+
+	  __HAL_TIM_SET_COMPARE(
+	      &htim1,
+	      TIM_CHANNEL_1,
+	      pulseWidth
+	  );
+
+	  HAL_Delay(10);
   }
   /* USER CODE END 3 */
 }
