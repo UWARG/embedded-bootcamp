@@ -21,7 +21,7 @@
 #include "spi.h"
 
 /* USER CODE BEGIN 0 */
-
+//#include "stm32f0xx_hal_conf.h"
 /* USER CODE END 0 */
 
 SPI_HandleTypeDef hspi1;
@@ -127,6 +127,7 @@ void HAL_SPI_MspDeInit(SPI_HandleTypeDef* spiHandle)
 }
 
 /* USER CODE BEGIN 1 */
+
 
 /* USER CODE END 1 */
 

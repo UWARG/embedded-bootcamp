@@ -26,7 +26,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "stm32f0xx_hal_conf.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -36,6 +36,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define NUM_DATA 3
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -46,17 +47,29 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+static uint8_t transfer_buffer[NUM_DATA] = {0x01, 0x08 << 4, 0x00};
+static uint8_t receiving_buffer[NUM_DATA] = {0};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-
+void timAdjustPWM(void);
+void adcReadChannel(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void timAdjustPWM(void) {
+	uint16_t up_counts = (transfer_buffer[2] << 6) | (transfer_buffer[3] << 7);
+	__HAL_TIM_SET_COMPARE(&htim1, up_counts, TIM_CHANNEL_1);
+
+}
+
+void adcReadChannel(void) {
+	HAL_GPIO_WritePin(GPIOB, 0x8, GPIO_PIN_SET);
+	HAL_SPI_TransmitReceive(&hspi1, transfer_buffer, receiving_buffer, NUM_DATA, 100);
+}
 
 /* USER CODE END 0 */
 
@@ -99,6 +112,9 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  adcReadChannel();
+	  timAdjustPWM();
+	  HAL_Delay(10);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
