@@ -36,6 +36,11 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+/* Timer runs at 3.2 MHz (prescaler 14), frame = 64000 counts = 20 ms */
+#define SERVO_MIN_CCR   3200U   /* 1.0 ms */
+#define SERVO_MAX_CCR   6400U   /* 2.0 ms */
+#define SERVO_CENTER    4800U   /* 1.5 ms */
+#define RAMP_STEP       20U     /* max CCR change per loop (10 ms) */
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -57,7 +62,9 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-uint16_t MCP3004_Read(uint8_t channel)
+
+/* Returns 1 on success (result in *out), 0 on SPI failure. */
+uint8_t MCP3004_Read(uint8_t channel, uint16_t *out)
 {
     uint8_t txData[3] = {
         0x01,
@@ -69,17 +76,23 @@ uint16_t MCP3004_Read(uint8_t channel)
 
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
 
-    HAL_SPI_TransmitReceive(
+    HAL_StatusTypeDef st = HAL_SPI_TransmitReceive(
         &hspi1,
         txData,
         rxData,
         3,
-        HAL_MAX_DELAY
+        100
     );
 
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
 
-    return (uint16_t)(((rxData[1] & 0x03U) << 8) | rxData[2]);
+    if (st != HAL_OK)
+    {
+        return 0;
+    }
+
+    *out = (uint16_t)(((rxData[1] & 0x03U) << 8) | rxData[2]);
+    return 1;
 }
 /* USER CODE END 0 */
 
@@ -117,6 +130,8 @@ int main(void)
   /* USER CODE BEGIN 2 */
   HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
 
+  uint32_t currentCcr = SERVO_CENTER;
+  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, currentCcr);
   HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
   /* USER CODE END 2 */
 
@@ -127,18 +142,31 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  uint16_t adcValue = MCP3004_Read(0);
+    uint16_t adcValue;
 
-	  uint32_t pulseWidth =
-	      1000U + ((uint32_t)adcValue * 1000U / 1023U);
+    if (MCP3004_Read(0, &adcValue))
+    {
+      uint32_t target = SERVO_MIN_CCR +
+          ((uint32_t)adcValue * (SERVO_MAX_CCR - SERVO_MIN_CCR)) / 1023U;
 
-	  __HAL_TIM_SET_COMPARE(
-	      &htim1,
-	      TIM_CHANNEL_1,
-	      pulseWidth
-	  );
+      /* Move toward target by at most RAMP_STEP counts per loop */
+      if (target > currentCcr + RAMP_STEP)
+      {
+        currentCcr += RAMP_STEP;
+      }
+      else if (target + RAMP_STEP < currentCcr)
+      {
+        currentCcr -= RAMP_STEP;
+      }
+      else
+      {
+        currentCcr = target;   /* small error: snap to target */
+      }
 
-	  HAL_Delay(10);
+      __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, currentCcr);
+    }
+
+    HAL_Delay(10);
   }
   /* USER CODE END 3 */
 }
