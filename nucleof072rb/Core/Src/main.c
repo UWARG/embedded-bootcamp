@@ -37,6 +37,8 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define NUM_DATA 3
+#define ADC_MAX_VALUE 1023
+#define TIMER_MAX_COUNT 65535
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -62,8 +64,8 @@ void adcReadChannel(void);
 /* USER CODE BEGIN 0 */
 void timAdjustPWM(void) {
 	uint16_t up_counts = (transfer_buffer[2] << 6) | (transfer_buffer[3] << 7);
-	__HAL_TIM_SET_COMPARE(&htim1, up_counts, TIM_CHANNEL_1);
-
+	uint32_t mapped_value = (up_counts * (TIMER_MAX_COUNT / 20)) / ADC_MAX_VALUE + (TIMER_MAX_COUNT / 20);
+	__HAL_TIM_SET_COMPARE(&htim1, mapped_value, TIM_CHANNEL_1);
 }
 
 void adcReadChannel(void) {
