@@ -19,12 +19,14 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "spi.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "stm32f0xx_hal_conf.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -34,6 +36,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define NUM_DATA 3
+#define ADC_MAX_VALUE 1023
+#define TIMER_MAX_COUNT 65535
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -44,17 +49,29 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+static uint8_t transfer_buffer[NUM_DATA] = {0x01, 0x08 << 4, 0x00};
+static uint8_t receiving_buffer[NUM_DATA] = {0};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-
+void timAdjustPWM(void);
+void adcReadChannel(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void timAdjustPWM(void) {
+	uint16_t up_counts = (transfer_buffer[2] << 6) | (transfer_buffer[3] << 7);
+	uint32_t mapped_value = (up_counts * (TIMER_MAX_COUNT / 20)) / ADC_MAX_VALUE + (TIMER_MAX_COUNT / 20);
+	__HAL_TIM_SET_COMPARE(&htim1, mapped_value, TIM_CHANNEL_1);
+}
+
+void adcReadChannel(void) {
+	HAL_GPIO_WritePin(GPIOB, 0x8, GPIO_PIN_SET);
+	HAL_SPI_TransmitReceive(&hspi1, transfer_buffer, receiving_buffer, NUM_DATA, 100);
+}
 
 /* USER CODE END 0 */
 
@@ -87,6 +104,8 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_SPI1_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -95,6 +114,9 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  adcReadChannel();
+	  timAdjustPWM();
+	  HAL_Delay(10);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
