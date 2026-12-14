@@ -19,6 +19,8 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "spi.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -44,6 +46,16 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+
+// Buffers
+uint8_t tx[3] = {0x01, 0x80, 0x00};
+
+
+//receive
+uint8_t rx[3];
+
+
+
 
 /* USER CODE END PV */
 
@@ -87,7 +99,11 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_SPI1_Init();
+  MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
+  //Timer only needs to begin once
+  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
 
   /* USER CODE END 2 */
 
@@ -98,6 +114,27 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_RESET);
+	  HAL_SPI_TransmitReceive(&hspi1, tx, rx, 3, HAL_MAX_DELAY);
+	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_8, GPIO_PIN_SET);
+
+	  //Only 10 bits are needed off hint
+
+	  uint16_t adc_value = ( (rx[1] & 0x03) << 8) | rx[2];
+
+	  // Set pulse based on parameters
+
+	  uint32_t pulse = 3200 + ((uint32_t)adc_value * 3200) / 1023;
+
+	  //Use reg funcion
+	  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, pulse);
+
+
+
+
+
+
+	  HAL_Delay(10);
   }
   /* USER CODE END 3 */
 }
