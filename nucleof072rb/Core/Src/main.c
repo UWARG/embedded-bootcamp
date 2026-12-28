@@ -44,12 +44,16 @@
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
 
+#define CONFIGURE_BITS 0x08
+#define GPIO_PIN 0x08
+#define MASK 0xFF << 7
+
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-static uint8_t transfer_buffer[NUM_DATA] = {0x01, 0x08 << 4, 0x00};
+static uint8_t transfer_buffer[NUM_DATA] = {0x01, CONFIGURE_BITS << 4, 0x00};
 static uint8_t receiving_buffer[NUM_DATA] = {0};
 /* USER CODE END PV */
 
@@ -63,14 +67,15 @@ void adcReadChannel(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 void timAdjustPWM(void) {
-	uint16_t up_counts = (transfer_buffer[2] << 6) | (transfer_buffer[3] << 7);
+	uint16_t up_counts = ((receiving_buffer[1] << 8) & MASK) | receiving_buffer[2];
 	uint32_t mapped_value = (up_counts * (TIMER_MAX_COUNT / 20)) / ADC_MAX_VALUE + (TIMER_MAX_COUNT / 20);
 	__HAL_TIM_SET_COMPARE(&htim1, mapped_value, TIM_CHANNEL_1);
 }
 
 void adcReadChannel(void) {
-	HAL_GPIO_WritePin(GPIOB, 0x8, GPIO_PIN_SET);
+	HAL_GPIO_WritePin(GPIOB, GPIO_PIN, GPIO_PIN_SET);
 	HAL_SPI_TransmitReceive(&hspi1, transfer_buffer, receiving_buffer, NUM_DATA, 100);
+	HAL_GPIO_WritePin(GPIOB, GPIO_PIN, GPIO_PIN_RESET);
 }
 
 /* USER CODE END 0 */
