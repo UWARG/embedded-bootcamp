@@ -46,7 +46,7 @@
 
 #define CONFIGURE_BITS 0x08
 #define GPIO_PIN 0x08
-#define MASK 0xFF << 7
+#define MASK 0b111
 
 /* USER CODE END PM */
 
@@ -67,7 +67,7 @@ void adcReadChannel(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 void timAdjustPWM(void) {
-	uint16_t up_counts = ((receiving_buffer[1] << 8) & MASK) | receiving_buffer[2];
+	uint16_t up_counts = ((receiving_buffer[1] & MASK) << 8) | receiving_buffer[2];
 	uint32_t mapped_value = (up_counts * (TIMER_MAX_COUNT / 20)) / ADC_MAX_VALUE + (TIMER_MAX_COUNT / 20);
 	__HAL_TIM_SET_COMPARE(&htim1, mapped_value, TIM_CHANNEL_1);
 }
